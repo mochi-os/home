@@ -1661,7 +1661,7 @@ msgstr ""
 
 #: ../../../lib/web/src/components/restore-banner.tsx
 msgid "Passkeys"
-msgstr "通行密鑰"
+msgstr ""
 
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Passkeys are not available in this browser"
@@ -1742,7 +1742,7 @@ msgstr "在此伺服器重新連結您的帳戶"
 
 #: ../../../lib/web/src/components/restore-banner.tsx
 msgid "Re-register your passkeys on this server"
-msgstr "喺呢個伺服器重新註冊你嘅通行密鑰"
+msgstr ""
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
