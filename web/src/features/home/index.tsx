@@ -12,7 +12,6 @@ import {
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   useQueryWithError,
-  requestHelpers,
   EmptyState,
   Main,
   Skeleton,
@@ -20,6 +19,7 @@ import {
   naturalCompare,
 } from '@mochi/web'
 import { AlertCircle } from 'lucide-react'
+import { iconsQuery, type AppIcon } from '@/lib/queries'
 
 const maskBorderRadius: Record<string, string> = {
   circle: '50%',
@@ -86,23 +86,6 @@ export function AndroidClient() {
       </a>
     </p>
   )
-}
-
-interface AppIcon {
-  id: string
-  path: string
-  name: string
-  file: string
-  link: string
-  highlight?: boolean
-  // The icon as a data: URL, from a server that sends it.
-  data?: string
-}
-
-interface IconsResponse {
-  icons: AppIcon[]
-  icon_mask?: string
-  icon_background?: string
 }
 
 // The icon is decoration: the visible name alone labels the link.
@@ -276,13 +259,7 @@ export function Grid({
 
 export function Home() {
   const { t } = useLingui()
-  const { data, isLoading, ErrorComponent } = useQueryWithError<
-    IconsResponse,
-    Error
-  >({
-    queryKey: ['app-icons'],
-    queryFn: () => requestHelpers.get<IconsResponse>('-/icons'),
-  })
+  const { data, isLoading, ErrorComponent } = useQueryWithError(iconsQuery())
 
   if (isLoading) {
     return (
