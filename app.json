@@ -5,9 +5,10 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 
 {
-	"version": "1.100",
+	"version": "1.102",
 	"label": "app.name",
 	"paths": [""],
+	"require": {"version": {"minimum": "2.0.26"}},
 
 	"architecture": {"engine": "starlark", "version": 4},
 	"execute": ["home.star"],
