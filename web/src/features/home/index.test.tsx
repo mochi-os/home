@@ -100,6 +100,47 @@ describe('Shortcut', () => {
   })
 })
 
+describe('Shortcut icon', () => {
+  // jsdom loads no images, so each one asked for is kept to fail by hand.
+  let asked: { src: string; onerror: (() => void) | null }[] = []
+
+  beforeEach(() => {
+    asked = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = ''
+        onerror: (() => void) | null = null
+        constructor() {
+          asked.push(this)
+        }
+      }
+    )
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([undefined, 'rounded'])(
+    'draws a stand-in for an icon whose file is missing (mask %s)',
+    (mask) => {
+      const { container } = render(<Shortcut icon={chat} mask={mask} />)
+      expect(container.querySelector('svg')).toBeNull()
+      expect(asked.map((image) => image.src)).toEqual(['/chat/images/icon.svg'])
+      act(() => asked[0].onerror?.())
+      expect(container.querySelector('svg')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+    }
+  )
+
+  it('asks for no file when the answer carries the icon', () => {
+    render(
+      <Shortcut
+        icon={{ ...chat, data: 'data:image/svg+xml;base64,PHN2Zy8+' }}
+      />
+    )
+    expect(asked).toEqual([])
+  })
+})
+
 describe('iconStyle', () => {
   const data = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='
 

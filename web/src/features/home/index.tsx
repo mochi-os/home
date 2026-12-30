@@ -3,6 +3,7 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,9 +17,11 @@ import {
   Main,
   Skeleton,
   RestoreBanner,
+  cn,
+  isInShell,
   naturalCompare,
 } from '@mochi/web'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, AppWindow } from 'lucide-react'
 import { iconsQuery, type AppIcon } from '@/lib/queries'
 
 const maskBorderRadius: Record<string, string> = {
@@ -88,6 +91,26 @@ export function AndroidClient() {
   )
 }
 
+// Whether an icon's file cannot be drawn, as when its app's web files are not
+// built. A mask that fails to load says nothing and paints nothing, so the
+// file is asked for as an image too, in the mode a mask loads in, which lets
+// the two share one request. An icon the answer carries is never asked for.
+function useIconMissing(icon: AppIcon): boolean {
+  const source = icon.data ? undefined : `/${icon.path}/${icon.file}`
+  const [missing, setMissing] = useState<string>()
+  useEffect(() => {
+    if (!source) return
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onerror = () => setMissing(source)
+    image.src = source
+    return () => {
+      image.onerror = null
+    }
+  }, [source])
+  return source !== undefined && missing === source
+}
+
 // The icon is decoration: the visible name alone labels the link.
 export function Shortcut({
   icon,
@@ -99,6 +122,7 @@ export function Shortcut({
   background?: string
 }) {
   const style = iconStyle(icon, mask, background)
+  const missing = useIconMissing(icon)
   return (
     <a
       href={`/${icon.link}/`}
@@ -110,19 +134,32 @@ export function Shortcut({
             className='flex h-16 w-16 items-center justify-center overflow-hidden'
             style={style.container}
           >
-            <div
-              className='h-9 w-9'
-              style={style.foreground}
-              aria-hidden='true'
-            />
+            {missing ? (
+              <AppWindow className='h-9 w-9 text-white' aria-hidden='true' />
+            ) : (
+              <div
+                className='h-9 w-9'
+                style={style.foreground}
+                aria-hidden='true'
+              />
+            )}
           </div>
         ) : (
           <div className='flex h-16 w-16 items-center justify-center'>
-            <div
-              className='bg-primary/70 group-hover:bg-primary h-11 w-11 transition-colors duration-300'
-              style={style.foreground}
-              aria-hidden='true'
-            />
+            {/* The theme's primary is too dark to see well on a dark page, so
+                dark mode draws in the wordmark's lighter shade of it. */}
+            {missing ? (
+              <AppWindow
+                className='text-primary dark:text-primary-light h-11 w-11 opacity-70 transition-opacity duration-300 group-hover:opacity-100'
+                aria-hidden='true'
+              />
+            ) : (
+              <div
+                className='bg-primary/70 group-hover:bg-primary dark:bg-primary-light/70 dark:group-hover:bg-primary-light h-11 w-11 transition-colors duration-300'
+                style={style.foreground}
+                aria-hidden='true'
+              />
+            )}
           </div>
         )}
         {icon.highlight && (
@@ -137,7 +174,7 @@ export function Shortcut({
       </div>
 
       <span
-        className='text-foreground group-hover:text-primary line-clamp-3 max-w-full text-center text-xs font-medium break-words hyphens-auto transition-colors sm:text-sm'
+        className='text-foreground group-hover:text-primary dark:group-hover:text-primary-light line-clamp-3 max-w-full text-center text-xs font-medium break-words hyphens-auto transition-colors sm:text-sm'
         title={icon.name}
         data-name
       >
@@ -259,11 +296,15 @@ export function Grid({
 
 export function Home() {
   const { t } = useLingui()
+  // In the shell the layout keeps 6rem clear at the start of the page for the
+  // menu. Keep the same at the end, so the page is centred in the window; a
+  // narrower window needs that room for its columns.
+  const padding = cn('px-4 py-8 sm:px-6 lg:px-8', isInShell() && 'lg:pe-32')
   const { data, isLoading, ErrorComponent } = useQueryWithError(iconsQuery())
 
   if (isLoading) {
     return (
-      <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
+      <Main fluid className={padding}>
         <div className='mb-8 text-center'>
           <Skeleton className='mx-auto h-12 w-32' />
         </div>
@@ -284,7 +325,7 @@ export function Home() {
 
   if (ErrorComponent) {
     return (
-      <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
+      <Main fluid className={padding}>
         {ErrorComponent}
       </Main>
     )
@@ -308,7 +349,7 @@ export function Home() {
   }
 
   return (
-    <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
+    <Main fluid className={padding}>
       <RestoreBanner />
 
       {/* Hero Section */}
