@@ -10,7 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import {
   useQueryWithError,
   EmptyState,
@@ -20,9 +20,11 @@ import {
   cn,
   isInShell,
   naturalCompare,
+  useFormat,
 } from '@mochi/web'
 import { AlertCircle, AppWindow } from 'lucide-react'
 import { iconsQuery, type AppIcon } from '@/lib/queries'
+import { unreadOf, useUnreadCounts } from '@/lib/unread'
 
 const maskBorderRadius: Record<string, string> = {
   circle: '50%',
@@ -111,22 +113,44 @@ function useIconMissing(icon: AppIcon): boolean {
   return source !== undefined && missing === source
 }
 
-// The icon is decoration: the visible name alone labels the link.
+// The icon's unread notifications, in the look and size of the avatar's badge.
+// Over the icon's upper end corner, growing away from it, so a wide count
+// covers no more of the icon than a narrow one.
+function UnreadBadge({ unread }: { unread: number }) {
+  const { t } = useLingui()
+  const { formatNumber } = useFormat()
+  // Past 99 the catalogue says where the sign goes.
+  const count = formatNumber(Math.min(unread, 99))
+  return (
+    <span
+      className='bg-notification text-notification-foreground absolute start-[60%] top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-medium'
+      aria-hidden='true'
+      data-unread
+    >
+      {unread > 99 ? t`${count}+` : count}
+    </span>
+  )
+}
+
+// The icon is decoration: the visible name labels the link, with how many
+// notifications are unread, where any are.
 export function Shortcut({
   icon,
   mask,
   background,
+  unread = 0,
 }: {
   icon: AppIcon
   mask?: string
   background?: string
+  unread?: number
 }) {
   const style = iconStyle(icon, mask, background)
   const missing = useIconMissing(icon)
   return (
     <a
       href={`/${icon.link}/`}
-      className='group focus-visible:ring-ring flex w-[var(--cell,5rem)] flex-col items-center gap-2 rounded-xl py-2 outline-none focus-visible:ring-2 sm:w-[var(--cell,8rem)]'
+      className='group focus-visible:ring-ring relative flex w-[var(--cell,5rem)] flex-col items-center gap-2 rounded-xl py-2 outline-none focus-visible:ring-2 sm:w-[var(--cell,8rem)]'
     >
       <div className='relative transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110'>
         {style.className === 'adaptive' ? (
@@ -162,7 +186,8 @@ export function Shortcut({
             )}
           </div>
         )}
-        {icon.highlight && (
+        {unread > 0 && <UnreadBadge unread={unread} />}
+        {icon.highlight && unread === 0 && (
           <span
             className='absolute -top-1 -right-1 flex h-3 w-3'
             aria-hidden='true'
@@ -180,6 +205,15 @@ export function Shortcut({
       >
         {icon.name}
       </span>
+      {unread > 0 && (
+        <span className='sr-only'>
+          <Plural
+            value={unread}
+            one='# unread notification'
+            other='# unread notifications'
+          />
+        </span>
+      )}
     </a>
   )
 }
@@ -301,6 +335,7 @@ export function Home() {
   // narrower window needs that room for its columns.
   const padding = cn('px-4 py-8 sm:px-6 lg:px-8', isInShell() && 'lg:pe-32')
   const { data, isLoading, ErrorComponent } = useQueryWithError(iconsQuery())
+  const unread = useUnreadCounts()
 
   if (isLoading) {
     return (
@@ -368,6 +403,7 @@ export function Home() {
             icon={icon}
             mask={data?.icon_mask}
             background={data?.icon_background}
+            unread={unreadOf(unread, icon)}
           />
         ))}
       </Grid>

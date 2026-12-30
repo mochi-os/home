@@ -88,6 +88,10 @@ msgstr "{count, plural, one {#mion} other {#mion}}"
 msgid "{count, plural, one {#w} other {#w}}"
 msgstr "{count, plural, one {#sea} other {#sea}}"
 
+#: src/features/home/index.tsx
+msgid "{count}+"
+msgstr "{count}+"
+
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
@@ -131,6 +135,10 @@ msgstr "{totalDescendants, plural, one {# fhreagairt} two {+# barrachd freagairt
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{truncated, plural, one {# more file not shown} other {# more files not shown}}"
 msgstr "{truncated, plural, one {# fhaidhle eile gun sealltainn} two {# fhaidhle eile gun sealltainn} few {# faidhlichean eile gun sealltainn} other {# faidhle eile gun sealltainn}}"
+
+#: src/features/home/index.tsx
+msgid "{unread, plural, one {# unread notification} other {# unread notifications}}"
+msgstr "{unread, plural, one {# bhrath gun leughadh} two {# bhrath gun leughadh} few {# brathan gun leughadh} other {# brath gun leughadh}}"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "{unreadCount, plural, one {Open menu (# unread notification)} other {Open menu (# unread notifications)}}"
@@ -333,10 +341,12 @@ msgid "At sea"
 msgstr "Aig muir"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach comment files"
 msgstr "Ceangail faidhlichean beachd"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach reply files"
 msgstr "Ceangail faidhlichean freagairt"
 

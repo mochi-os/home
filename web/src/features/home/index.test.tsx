@@ -178,6 +178,42 @@ describe('Shortcut icon', () => {
   })
 })
 
+describe('Shortcut unread', () => {
+  beforeEach(() => i18n.loadAndActivate({ locale: 'en', messages: {} }))
+
+  function shown(unread: number, highlight = false) {
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <Shortcut icon={{ ...chat, highlight }} unread={unread} />
+      </I18nProvider>
+    )
+    return container
+  }
+
+  it('draws no badge with nothing unread', () => {
+    expect(shown(0).querySelector('[data-unread]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+  })
+
+  it('draws the count and says it in the name of the link', () => {
+    expect(shown(3).querySelector('[data-unread]')?.textContent).toBe('3')
+    expect(screen.getByRole('link').textContent).toContain('Chat')
+    expect(screen.getByRole('link').textContent).toContain(
+      '3 unread notifications'
+    )
+  })
+
+  it('stops at 99', () => {
+    expect(shown(150).querySelector('[data-unread]')?.textContent).toBe('99+')
+  })
+
+  it('takes the place of the highlight dot', () => {
+    expect(shown(0, true).querySelector('.animate-ping')).toBeTruthy()
+    cleanup()
+    expect(shown(2, true).querySelector('.animate-ping')).toBeNull()
+  })
+})
+
 describe('iconStyle', () => {
   const data = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='
 

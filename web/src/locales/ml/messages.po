@@ -88,6 +88,10 @@ msgstr "{count, plural, one {#മി} other {#മി}}"
 msgid "{count, plural, one {#w} other {#w}}"
 msgstr "{count, plural, one {#ആ} other {#ആ}}"
 
+#: src/features/home/index.tsx
+msgid "{count}+"
+msgstr "{count}+"
+
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
@@ -131,6 +135,10 @@ msgstr "{totalDescendants, plural, one {# മറുപടി} other {+# കൂ�
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{truncated, plural, one {# more file not shown} other {# more files not shown}}"
 msgstr "{truncated, plural, one {# ഫയൽ കൂടി കാണിച്ചിട്ടില്ല} other {# ഫയലുകൾ കൂടി കാണിച്ചിട്ടില്ല}}"
+
+#: src/features/home/index.tsx
+msgid "{unread, plural, one {# unread notification} other {# unread notifications}}"
+msgstr "{unread, plural, one {# വായിക്കാത്ത അറിയിപ്പ്} other {# വായിക്കാത്ത അറിയിപ്പുകൾ}}"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "{unreadCount, plural, one {Open menu (# unread notification)} other {Open menu (# unread notifications)}}"
@@ -333,10 +341,12 @@ msgid "At sea"
 msgstr "കടലിൽ"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach comment files"
 msgstr "അഭിപ്രായ ഫയലുകൾ അറ്റാച്ച് ചെയ്യുക"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach reply files"
 msgstr "മറുപടി ഫയലുകൾ അറ്റാച്ച് ചെയ്യുക"
 
