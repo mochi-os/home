@@ -305,8 +305,10 @@ export function Home() {
   if (isLoading) {
     return (
       <Main fluid className={padding}>
-        <div className='mb-8 text-center'>
-          <Skeleton className='mx-auto h-12 w-32' />
+        {/* Takes the wordmark's room, and none on a phone, which draws none, so
+            the icons do not move as they arrive. */}
+        <div className='mb-8 hidden text-center sm:block'>
+          <Skeleton className='mx-auto h-[54px] w-32' />
         </div>
         <Grid count={12}>
           {Array.from({ length: 12 }).map((_, i) => (
@@ -315,7 +317,7 @@ export function Home() {
               className='flex w-[var(--cell,5rem)] flex-col items-center gap-2 py-2 sm:w-[var(--cell,8rem)]'
             >
               <Skeleton className='h-16 w-16 rounded-2xl' />
-              <Skeleton className='h-4 w-16' />
+              <Skeleton className='h-4 w-16 sm:h-5' />
             </div>
           ))}
         </Grid>

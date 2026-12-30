@@ -8,12 +8,14 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AndroidClient, Grid, Home, Shortcut, iconStyle } from './index'
 
+const answer = vi.hoisted(() => ({ loading: false }))
+
 // The home page as the server answers it: one app, and no restore to offer.
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
   useQueryWithError: () => ({
     data: { icons: [chat] },
-    isLoading: false,
+    isLoading: answer.loading,
     ErrorComponent: null,
   }),
   RestoreBanner: () => null,
@@ -85,6 +87,41 @@ describe('AndroidClient', () => {
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36'
     )
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+describe('Home', () => {
+  beforeEach(() => {
+    i18n.loadAndActivate({ locale: 'en', messages: {} })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
+  })
+  afterEach(() => {
+    answer.loading = false
+    vi.unstubAllGlobals()
+  })
+
+  // What sits above the grid: the wordmark, or its placeholder while loading.
+  function above(loading: boolean) {
+    answer.loading = loading
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <Home />
+      </I18nProvider>
+    )
+    const block = container.querySelector('main')?.firstElementChild
+    cleanup()
+    return block?.className
+  }
+
+  it('keeps the same room above the icons while loading, so they do not jump', () => {
+    expect(above(true)).toContain('hidden')
+    expect(above(true)).toBe(above(false))
   })
 })
 
