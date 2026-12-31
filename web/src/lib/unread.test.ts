@@ -34,6 +34,18 @@ describe('unread counts', () => {
     expect(unreadOf(result.current, wikis)).toBe(0)
   })
 
+  it('takes a count by app ID when a legacy path is also present', () => {
+    expect(
+      unreadOf(
+        new Map([
+          ['w', 3],
+          ['wikis', 1],
+        ]),
+        wikis
+      )
+    ).toBe(3)
+  })
+
   it('reads an app without a path by its id, and nothing but a count', () => {
     expect(unreadOf(new Map([['w', 2]]), wikis)).toBe(2)
     for (const value of [-1, 1.5, '4', null]) {

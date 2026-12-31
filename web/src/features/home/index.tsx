@@ -339,23 +339,16 @@ export function Home() {
 
   if (isLoading) {
     return (
-      <Main fluid className={padding}>
-        {/* Takes the wordmark's room, and none on a phone, which draws none, so
-            the icons do not move as they arrive. */}
+      <Main fluid className={padding} aria-busy='true'>
+        {/* Keep the wordmark's space on screens that draw it. */}
         <div className='mb-8 hidden text-center sm:block'>
           <Skeleton className='mx-auto h-[54px] w-32' />
         </div>
-        <Grid count={12}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className='flex w-[var(--cell,5rem)] flex-col items-center gap-2 py-2 sm:w-[var(--cell,8rem)]'
-            >
-              <Skeleton className='h-16 w-16 rounded-2xl' />
-              <Skeleton className='h-4 w-16 sm:h-5' />
-            </div>
-          ))}
-        </Grid>
+        {/* The grid needs the actual app count and names to place its icons. */}
+        <Skeleton
+          className='mx-auto h-24 w-48 rounded-2xl'
+          aria-hidden='true'
+        />
       </Main>
     )
   }

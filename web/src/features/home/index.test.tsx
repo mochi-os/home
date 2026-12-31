@@ -119,6 +119,22 @@ describe('Home', () => {
     return block?.className
   }
 
+  it('keeps only one loading indicator until the app layout is known', () => {
+    answer.loading = true
+    const tree = () => (
+      <I18nProvider i18n={i18n}>
+        <Home />
+      </I18nProvider>
+    )
+    const { container, rerender } = render(tree())
+    // The wordmark and one general placeholder occupy the loading view.
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'Chat' })).toBeNull()
+    answer.loading = false
+    rerender(tree())
+    expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+  })
+
   it('keeps the same room above the icons while loading, so they do not jump', () => {
     expect(above(true)).toContain('hidden')
     expect(above(true)).toBe(above(false))

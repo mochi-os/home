@@ -30,14 +30,15 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** The unread count of each app, by its path, or its id where it has none. */
+/** The unread count of each app, keyed by ID in the current menu. */
 export function useUnreadCounts(): Counts {
   return useSyncExternalStore(subscribe, () => counts)
 }
 
 /** One app's unread count: 0 for none, and for anything but a count. */
 export function unreadOf(counts: Counts, app: { link: string; id: string }) {
-  const count = counts.get(app.link) ?? counts.get(app.id)
+  // Older menus send paths wherever they have one.
+  const count = counts.get(app.id) ?? counts.get(app.link)
   return typeof count === 'number' && Number.isInteger(count) && count > 0
     ? count
     : 0
