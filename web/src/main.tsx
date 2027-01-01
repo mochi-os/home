@@ -13,6 +13,7 @@ import {
   I18nProvider,
   startRoutePrefetch,
   RouteError,
+  FirstLoad,
   type Catalogs,
 } from '@mochi/web'
 // Listens for the shell's unread counts before the page that shows them loads
@@ -191,6 +192,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   basepath: getRouterBasepath(),
+  InnerWrap: FirstLoad,
   defaultPreload: false,
   defaultErrorComponent: RouteError,
 })
