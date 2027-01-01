@@ -88,6 +88,10 @@ msgstr "{count, plural, one {#min} other {#min}}"
 msgid "{count, plural, one {#w} other {#w}}"
 msgstr "{count, plural, one {#săpt} other {#săpt}}"
 
+#: src/features/home/index.tsx
+msgid "{count}+"
+msgstr "{count}+"
+
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
@@ -131,6 +135,10 @@ msgstr "{totalDescendants, plural, one {# răspuns} few {+# răspunsuri în plus
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{truncated, plural, one {# more file not shown} other {# more files not shown}}"
 msgstr "{truncated, plural, one {Încă # fișier neafișat} few {Încă # fișiere neafișate} other {Încă # de fișiere neafișate}}"
+
+#: src/features/home/index.tsx
+msgid "{unread, plural, one {# unread notification} other {# unread notifications}}"
+msgstr "{unread, plural, one {# notificare necitită} few {# notificări necitite} other {# de notificări necitite}}"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "{unreadCount, plural, one {Open menu (# unread notification)} other {Open menu (# unread notifications)}}"
@@ -333,10 +341,12 @@ msgid "At sea"
 msgstr "Pe mare"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach comment files"
 msgstr "Atașează fișiere la comentariu"
 
 #: ../../../lib/web/src/components/comment-composer.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 msgid "Attach reply files"
 msgstr "Atașează fișiere la răspuns"
 

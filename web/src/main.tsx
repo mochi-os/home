@@ -15,6 +15,8 @@ import {
   RouteError,
   type Catalogs,
 } from '@mochi/web'
+// Listens for the shell's unread counts before the page that shows them loads
+import './lib/unread'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 // Styles

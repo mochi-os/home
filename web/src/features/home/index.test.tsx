@@ -8,12 +8,14 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AndroidClient, Grid, Home, Shortcut, iconStyle } from './index'
 
+const answer = vi.hoisted(() => ({ loading: false }))
+
 // The home page as the server answers it: one app, and no restore to offer.
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
   useQueryWithError: () => ({
     data: { icons: [chat] },
-    isLoading: false,
+    isLoading: answer.loading,
     ErrorComponent: null,
   }),
   RestoreBanner: () => null,
@@ -88,6 +90,57 @@ describe('AndroidClient', () => {
   })
 })
 
+describe('Home', () => {
+  beforeEach(() => {
+    i18n.loadAndActivate({ locale: 'en', messages: {} })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
+  })
+  afterEach(() => {
+    answer.loading = false
+    vi.unstubAllGlobals()
+  })
+
+  // What sits above the grid: the wordmark, or its placeholder while loading.
+  function above(loading: boolean) {
+    answer.loading = loading
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <Home />
+      </I18nProvider>
+    )
+    const block = container.querySelector('main')?.firstElementChild
+    cleanup()
+    return block?.className
+  }
+
+  it('keeps only one loading indicator until the app layout is known', () => {
+    answer.loading = true
+    const tree = () => (
+      <I18nProvider i18n={i18n}>
+        <Home />
+      </I18nProvider>
+    )
+    const { container, rerender } = render(tree())
+    // The wordmark and one general placeholder occupy the loading view.
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'Chat' })).toBeNull()
+    answer.loading = false
+    rerender(tree())
+    expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+  })
+
+  it('keeps the same room above the icons while loading, so they do not jump', () => {
+    expect(above(true)).toContain('hidden')
+    expect(above(true)).toBe(above(false))
+  })
+})
+
 describe('Shortcut', () => {
   it('names its link by the app name once', () => {
     render(<Shortcut icon={chat} />)
@@ -97,6 +150,83 @@ describe('Shortcut', () => {
   it('names its link once when the theme draws the icon on a tile', () => {
     render(<Shortcut icon={chat} mask='rounded' background='#3366cc' />)
     expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+  })
+})
+
+describe('Shortcut icon', () => {
+  // jsdom loads no images, so each one asked for is kept to fail by hand.
+  let asked: { src: string; onerror: (() => void) | null }[] = []
+
+  beforeEach(() => {
+    asked = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = ''
+        onerror: (() => void) | null = null
+        constructor() {
+          asked.push(this)
+        }
+      }
+    )
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([undefined, 'rounded'])(
+    'draws a stand-in for an icon whose file is missing (mask %s)',
+    (mask) => {
+      const { container } = render(<Shortcut icon={chat} mask={mask} />)
+      expect(container.querySelector('svg')).toBeNull()
+      expect(asked.map((image) => image.src)).toEqual(['/chat/images/icon.svg'])
+      act(() => asked[0].onerror?.())
+      expect(container.querySelector('svg')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+    }
+  )
+
+  it('asks for no file when the answer carries the icon', () => {
+    render(
+      <Shortcut
+        icon={{ ...chat, data: 'data:image/svg+xml;base64,PHN2Zy8+' }}
+      />
+    )
+    expect(asked).toEqual([])
+  })
+})
+
+describe('Shortcut unread', () => {
+  beforeEach(() => i18n.loadAndActivate({ locale: 'en', messages: {} }))
+
+  function shown(unread: number, highlight = false) {
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <Shortcut icon={{ ...chat, highlight }} unread={unread} />
+      </I18nProvider>
+    )
+    return container
+  }
+
+  it('draws no badge with nothing unread', () => {
+    expect(shown(0).querySelector('[data-unread]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Chat' })).toBeTruthy()
+  })
+
+  it('draws the count and says it in the name of the link', () => {
+    expect(shown(3).querySelector('[data-unread]')?.textContent).toBe('3')
+    expect(screen.getByRole('link').textContent).toContain('Chat')
+    expect(screen.getByRole('link').textContent).toContain(
+      '3 unread notifications'
+    )
+  })
+
+  it('stops at 99', () => {
+    expect(shown(150).querySelector('[data-unread]')?.textContent).toBe('99+')
+  })
+
+  it('takes the place of the highlight dot', () => {
+    expect(shown(0, true).querySelector('.animate-ping')).toBeTruthy()
+    cleanup()
+    expect(shown(2, true).querySelector('.animate-ping')).toBeNull()
   })
 })
 

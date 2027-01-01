@@ -3,23 +3,28 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import {
   useQueryWithError,
   EmptyState,
   Main,
   Skeleton,
   RestoreBanner,
+  cn,
+  isInShell,
   naturalCompare,
+  useFormat,
 } from '@mochi/web'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, AppWindow } from 'lucide-react'
 import { iconsQuery, type AppIcon } from '@/lib/queries'
+import { unreadOf, useUnreadCounts } from '@/lib/unread'
 
 const maskBorderRadius: Record<string, string> = {
   circle: '50%',
@@ -88,21 +93,64 @@ export function AndroidClient() {
   )
 }
 
-// The icon is decoration: the visible name alone labels the link.
+// Whether an icon's file cannot be drawn, as when its app's web files are not
+// built. A mask that fails to load says nothing and paints nothing, so the
+// file is asked for as an image too, in the mode a mask loads in, which lets
+// the two share one request. An icon the answer carries is never asked for.
+function useIconMissing(icon: AppIcon): boolean {
+  const source = icon.data ? undefined : `/${icon.path}/${icon.file}`
+  const [missing, setMissing] = useState<string>()
+  useEffect(() => {
+    if (!source) return
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onerror = () => setMissing(source)
+    image.src = source
+    return () => {
+      image.onerror = null
+    }
+  }, [source])
+  return source !== undefined && missing === source
+}
+
+// The icon's unread notifications, in the look and size of the avatar's badge.
+// Over the icon's upper end corner, growing away from it, so a wide count
+// covers no more of the icon than a narrow one.
+function UnreadBadge({ unread }: { unread: number }) {
+  const { t } = useLingui()
+  const { formatNumber } = useFormat()
+  // Past 99 the catalogue says where the sign goes.
+  const count = formatNumber(Math.min(unread, 99))
+  return (
+    <span
+      className='bg-notification text-notification-foreground absolute start-[60%] top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-medium'
+      aria-hidden='true'
+      data-unread
+    >
+      {unread > 99 ? t`${count}+` : count}
+    </span>
+  )
+}
+
+// The icon is decoration: the visible name labels the link, with how many
+// notifications are unread, where any are.
 export function Shortcut({
   icon,
   mask,
   background,
+  unread = 0,
 }: {
   icon: AppIcon
   mask?: string
   background?: string
+  unread?: number
 }) {
   const style = iconStyle(icon, mask, background)
+  const missing = useIconMissing(icon)
   return (
     <a
       href={`/${icon.link}/`}
-      className='group focus-visible:ring-ring flex w-[var(--cell,5rem)] flex-col items-center gap-2 rounded-xl py-2 outline-none focus-visible:ring-2 sm:w-[var(--cell,8rem)]'
+      className='group focus-visible:ring-ring relative flex w-[var(--cell,5rem)] flex-col items-center gap-2 rounded-xl py-2 outline-none focus-visible:ring-2 sm:w-[var(--cell,8rem)]'
     >
       <div className='relative transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110'>
         {style.className === 'adaptive' ? (
@@ -110,22 +158,36 @@ export function Shortcut({
             className='flex h-16 w-16 items-center justify-center overflow-hidden'
             style={style.container}
           >
-            <div
-              className='h-9 w-9'
-              style={style.foreground}
-              aria-hidden='true'
-            />
+            {missing ? (
+              <AppWindow className='h-9 w-9 text-white' aria-hidden='true' />
+            ) : (
+              <div
+                className='h-9 w-9'
+                style={style.foreground}
+                aria-hidden='true'
+              />
+            )}
           </div>
         ) : (
           <div className='flex h-16 w-16 items-center justify-center'>
-            <div
-              className='bg-primary/70 group-hover:bg-primary h-11 w-11 transition-colors duration-300'
-              style={style.foreground}
-              aria-hidden='true'
-            />
+            {/* The theme's primary is too dark to see well on a dark page, so
+                dark mode draws in the wordmark's lighter shade of it. */}
+            {missing ? (
+              <AppWindow
+                className='text-primary dark:text-primary-light h-11 w-11 opacity-70 transition-opacity duration-300 group-hover:opacity-100'
+                aria-hidden='true'
+              />
+            ) : (
+              <div
+                className='bg-primary/70 group-hover:bg-primary dark:bg-primary-light/70 dark:group-hover:bg-primary-light h-11 w-11 transition-colors duration-300'
+                style={style.foreground}
+                aria-hidden='true'
+              />
+            )}
           </div>
         )}
-        {icon.highlight && (
+        {unread > 0 && <UnreadBadge unread={unread} />}
+        {icon.highlight && unread === 0 && (
           <span
             className='absolute -top-1 -right-1 flex h-3 w-3'
             aria-hidden='true'
@@ -137,12 +199,21 @@ export function Shortcut({
       </div>
 
       <span
-        className='text-foreground group-hover:text-primary line-clamp-3 max-w-full text-center text-xs font-medium break-words hyphens-auto transition-colors sm:text-sm'
+        className='text-foreground group-hover:text-primary dark:group-hover:text-primary-light line-clamp-3 max-w-full text-center text-xs font-medium break-words hyphens-auto transition-colors sm:text-sm'
         title={icon.name}
         data-name
       >
         {icon.name}
       </span>
+      {unread > 0 && (
+        <span className='sr-only'>
+          <Plural
+            value={unread}
+            one='# unread notification'
+            other='# unread notifications'
+          />
+        </span>
+      )}
     </a>
   )
 }
@@ -259,32 +330,32 @@ export function Grid({
 
 export function Home() {
   const { t } = useLingui()
+  // In the shell the layout keeps 6rem clear at the start of the page for the
+  // menu. Keep the same at the end, so the page is centred in the window; a
+  // narrower window needs that room for its columns.
+  const padding = cn('px-4 py-8 sm:px-6 lg:px-8', isInShell() && 'lg:pe-32')
   const { data, isLoading, ErrorComponent } = useQueryWithError(iconsQuery())
+  const unread = useUnreadCounts()
 
   if (isLoading) {
     return (
-      <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
-        <div className='mb-8 text-center'>
-          <Skeleton className='mx-auto h-12 w-32' />
+      <Main fluid className={padding} aria-busy='true'>
+        {/* Keep the wordmark's space on screens that draw it. */}
+        <div className='mb-8 hidden text-center sm:block'>
+          <Skeleton className='mx-auto h-[54px] w-32' />
         </div>
-        <Grid count={12}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              className='flex w-[var(--cell,5rem)] flex-col items-center gap-2 py-2 sm:w-[var(--cell,8rem)]'
-            >
-              <Skeleton className='h-16 w-16 rounded-2xl' />
-              <Skeleton className='h-4 w-16' />
-            </div>
-          ))}
-        </Grid>
+        {/* The grid needs the actual app count and names to place its icons. */}
+        <Skeleton
+          className='mx-auto h-24 w-48 rounded-2xl'
+          aria-hidden='true'
+        />
       </Main>
     )
   }
 
   if (ErrorComponent) {
     return (
-      <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
+      <Main fluid className={padding}>
         {ErrorComponent}
       </Main>
     )
@@ -308,7 +379,7 @@ export function Home() {
   }
 
   return (
-    <Main fluid className='px-4 py-8 sm:px-6 lg:px-8'>
+    <Main fluid className={padding}>
       <RestoreBanner />
 
       {/* Hero Section */}
@@ -325,6 +396,7 @@ export function Home() {
             icon={icon}
             mask={data?.icon_mask}
             background={data?.icon_background}
+            unread={unreadOf(unread, icon)}
           />
         ))}
       </Grid>
